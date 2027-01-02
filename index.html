@@ -25,9 +25,10 @@
       <a href="#day2-folder">Day 02</a>
       <a href="#day3-folder">Day 03</a>
       <a href="#day4-folder">Day 04</a>
+      <a href="#packing">出發清單</a>
       <a href="#tips">小提醒</a>
     </nav>
-    <div class="header-icons" aria-hidden="true"><span>⌕</span><span>♡</span></div>
+    <div class="header-icons" style="display:flex"><button id="search-open" type="button" aria-label="搜尋網站" title="搜尋網站" style="font:inherit;color:inherit;border:0;background:transparent;cursor:pointer;font-size:26px">⌕</button><span aria-hidden="true">♡</span></div>
   </header>
 
   <main id="top">
@@ -289,6 +290,31 @@
       </div>
     </section>
 
+    <section class="tips shell" id="packing">
+      <div class="section-heading"><p class="eyebrow">BEFORE YOU FLY</p><h2>出發清單與機場提醒</h2><p>出門前逐項確認，打勾記錄已準備的物品。</p></div>
+      <div class="tip-grid">
+        <article><span>01</span><h3>隨身證件與用品</h3>
+          <p><label><input type="checkbox"> 護照、有效台胞證（台灣旅客）</label></p>
+          <p><label><input type="checkbox"> 機票、飯店訂單與地址截圖</label></p>
+          <p><label><input type="checkbox"> 手機、充電線、行動電源</label></p>
+          <p><label><input type="checkbox"> 常用藥品、眼鏡、錢包與少量人民幣</label></p>
+        </article>
+        <article><span>02</span><h3>托運與隨身行李</h3>
+          <p><label><input type="checkbox"> 大瓶洗髮精、沐浴用品放托運</label></p>
+          <p><label><input type="checkbox"> 行動電源與備用鋰電池放隨身，個別防短路</label></p>
+          <p>隨身液體、膠狀及噴霧容器每個不超過 100 mL，集中於 1 公升透明夾鏈袋。醫療及嬰兒用品有例外，先查安檢規定。</p>
+          <p>行動電源不超過 100 Wh 較方便。超過 100 至 160 Wh 需航空公司批准，超過 160 Wh 不可攜帶。機上勿使用或充電。</p>
+        </article>
+        <article><span>03</span><h3>不要帶或先確認</h3>
+          <p>刀具、尖銳工具不可放隨身行李。易燃物、爆裂物不可攜帶。</p>
+          <p>入境中國避免攜帶新鮮水果、蔬菜、肉類及肉製品，包含含肉零食與肉鬆。返台也需確認台灣檢疫規定。</p>
+          <p>中國境內航班的行動電源須有清晰 3C 標識，且不可為召回型號。跨境航班依航空公司及出發機場規定確認。</p>
+        </article>
+      </div>
+      <p>建議依航空公司通知提早抵達機場，出發前確認航廈、報到截止時間與行李額度。</p>
+      <p>官方查詢 <a href="https://www.taoyuan-airport.com/security_check" target="_blank" rel="noreferrer">桃園機場安檢</a> · <a href="https://www.caac.gov.cn/xwzx/mhyw/art/2025/art_912097263.html" target="_blank" rel="noreferrer">中國民航局行動電源規定</a> · <a href="https://online.customs.gov.cn/ociswebserver/pages/jcjybcx/question.html" target="_blank" rel="noreferrer">中國海關檢疫</a></p>
+    </section>
+
     <section class="tips shell" id="tips">
       <div class="section-heading"><p class="eyebrow">LITTLE NOTES BEFORE YOU GO</p><h2>小提醒</h2></div>
       <div class="tip-grid">
@@ -304,7 +330,59 @@
     <div><strong>SHANGHAI TRAVEL NOTES</strong><p>上海四日行程與交通資料。</p></div>
     <div class="footer-links"><a href="#overview">回到頂部 ↑</a><a href="#day-folders">看行程資料夾</a></div>
   </footer>
+  <dialog id="site-search" style="width:min(90vw,560px);max-height:80vh;border:1px solid #a2b56c;border-radius:14px;padding:24px;background:#fffdf5;color:#34452c">
+    <form method="dialog" style="text-align:right"><button aria-label="關閉搜尋">關閉 ×</button></form>
+    <h2>搜尋網站</h2>
+    <label for="search-query">輸入關鍵字</label>
+    <input id="search-query" type="search" placeholder="例如：外灘、飯店、行動電源" style="display:block;width:100%;box-sizing:border-box;padding:10px;margin:10px 0">
+    <div id="search-results" aria-live="polite"></div>
+  </dialog>
   <script src="app.js"></script>
+  <script>
+    const searchDialog = document.getElementById('site-search');
+    const searchQuery = document.getElementById('search-query');
+    const searchResults = document.getElementById('search-results');
+    const searchSections = [
+      ...Array.from(document.querySelectorAll('.detail')).map((el, i) => ({
+        el, title: 'Day 0' + (i + 1) + ' · ' + el.querySelector('h2').textContent,
+        folder: document.querySelector('[data-target="' + el.id + '"]')
+      })),
+      ...['hotel', 'packing', 'tips'].map(id => ({
+        el: document.getElementById(id), title: {hotel:'飯店資訊',packing:'出發清單與機場提醒',tips:'小提醒'}[id]
+      }))
+    ];
+    function showSearchResults() {
+      const words = searchQuery.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+      searchResults.replaceChildren();
+      if (!words.length) { searchResults.textContent = '可搜尋景點、餐廳、交通或行李。'; return; }
+      let count = 0;
+      searchSections.forEach(item => {
+        const content = item.el.textContent.replace(/\s+/g, ' ').trim();
+        const lower = (item.title + ' ' + content).toLocaleLowerCase();
+        if (!words.every(w => lower.includes(w))) return;
+        count++;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = item.title;
+        button.style.cssText = 'display:block;width:100%;text-align:left;padding:10px;margin:6px 0;cursor:pointer';
+        button.addEventListener('click', () => {
+          searchDialog.close();
+          if (item.folder && item.el.hidden) item.folder.click();
+          item.el.scrollIntoView({behavior:'smooth',block:'start'});
+        });
+        searchResults.append(button);
+      });
+      if (!count) searchResults.textContent = '沒有找到內容，請換個關鍵字。';
+    }
+    document.getElementById('search-open').addEventListener('click', () => {
+      searchQuery.value = '';
+      showSearchResults();
+      searchDialog.showModal();
+      searchQuery.focus();
+    });
+    searchQuery.addEventListener('input', showSearchResults);
+    searchDialog.addEventListener('click', e => { if (e.target === searchDialog) searchDialog.close(); });
+  </script>
 </body>
 </html>
 
